@@ -19,15 +19,29 @@ def authenticate(auth_service=None, username=None, password=None):
     Returns the token string on success, or None on failure.
     """
     auth_service = auth_service or _DEFAULT_AUTH_SERVICE
+    username = username or os.getenv("HYPERMETEO_USERNAME")
+    password = password or os.getenv("HYPERMETEO_PASSWORD")
+    
+    # Check if credentials are provided
+    if not username or not password:
+        Logger.error('Missing Hypermeteo credentials: HYPERMETEO_USERNAME and/or HYPERMETEO_PASSWORD not set')
+        return None
+    
     body = {
-        "username": username or os.getenv("HYPERMETEO_USERNAME"),
-        "password": password or os.getenv("HYPERMETEO_PASSWORD")
+        "username": username,
+        "password": password
     }
-    response = requests.post(auth_service, json=body)
-    if response.ok:
-        return response.json().get('token')
-    Logger.error(f'[{response.status_code}] - Error during Hypermeteo authentication. Server response: {response.content.decode("utf-8")}')
-    return None
+    
+    try:
+        response = requests.post(auth_service, json=body)
+        if response.ok:
+            return response.json().get('token')
+        else:
+            Logger.error(f'[{response.status_code}] - Error during Hypermeteo authentication. Server response: {response.content.decode("utf-8")}')
+            return None
+    except Exception as e:
+        Logger.error(f'Exception during Hypermeteo authentication: {str(e)}')
+        return None
 
 
 def get_coverage(data_service, auth_token, coverage_id, lat_range, long_range, time_start, time_end=None):
